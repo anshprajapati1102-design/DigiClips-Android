@@ -287,8 +287,9 @@ public final class MainActivity extends Activity {
         body.addView(settings);gap(body,14);
         LinearLayout hooks=cardWithTitle("T","Hook Title Header","Viral text on the top blurred area");
         EditText hook=field("Auto-hook from the title, or type your own",hookText);hook.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(45)});
-        LinearLayout quickHooks=row();String[] quickTexts={"WAIT FOR IT!","HE DID NOT EXPECT THIS!","NOBODY SAW THIS","THIS CHANGES EVERYTHING","YOU WON'T BELIEVE THIS","THE MOMENT IT HAPPENED"};
-        for(String quickText:quickTexts){TextView quick=badge(quickText,0xffF3F1FC,INK);quick.setClickable(true);quick.setOnClickListener(v->hook.setText(quickText));LinearLayout.LayoutParams qp=new LinearLayout.LayoutParams(-2,-2);qp.rightMargin=dp(6);quickHooks.addView(quick,qp);}
+        java.util.LinkedHashSet<String> hookIdeas=new java.util.LinkedHashSet<>(savedHeadlines());
+        hookIdeas.add("WAIT FOR IT!");hookIdeas.add("HE DID NOT EXPECT THIS!");hookIdeas.add("NOBODY SAW THIS");hookIdeas.add("THIS CHANGES EVERYTHING");hookIdeas.add("YOU WON'T BELIEVE THIS");hookIdeas.add("THE MOMENT IT HAPPENED");
+        for(String quickText:hookIdeas){TextView quick=badge(quickText,0xffF3F1FC,INK);quick.setClickable(true);quick.setOnClickListener(v->hook.setText(quickText));LinearLayout.LayoutParams qp=new LinearLayout.LayoutParams(-2,-2);qp.rightMargin=dp(6);quickHooks.addView(quick,qp);}
         HorizontalScrollView quickScroll=new HorizontalScrollView(this);quickScroll.setHorizontalScrollBarEnabled(false);quickScroll.addView(quickHooks);hooks.addView(quickScroll);gap(hooks,10);
         hooks.addView(hook);
         Spinner hookPosition=new Spinner(this);hookPosition.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"Hook at the top","Hook in the middle"}));hookPosition.setSelection(hookMiddle?1:0);gap(hooks,8);hooks.addView(hookPosition);gap(hooks,8);
@@ -317,7 +318,7 @@ public final class MainActivity extends Activity {
         Switch hinglish=new Switch(this);hinglish.setChecked(romanizeHindi);captions.addView(switchRow("Hindi in Latin letters","Hinglish captions",hinglish));gap(captions,8);
         captions.addView(text("Captions are generated on-device. Choose a downloaded model matching the spoken language.",12,MUTED,false));gap(captions,10);
         captions.addView(softButton("Download speech model",this::models));body.addView(captions);gap(body,16);
-        Button make=button(liveMode?"Start chat-spike monitoring":"Create clips",()->{captionsEnabled=captionSwitch.isChecked();autoHighlights=highlights.isChecked();blurBackground=blur.isChecked();romanizeHindi=hinglish.isChecked();selectedStyle=style.getSelectedItemPosition();selectedModel=SpeechModels.ALL[model.getSelectedItemPosition()];hookText=hook.getText().toString().trim();watermarkOn=mark.isChecked();watermarkText=markText.getText().toString().trim();fillFrame=crop.isChecked();onlyStrong=strong.isChecked();outputHeight=quality.getSelectedItemPosition()==0?1920:1280;captionOffsetMs=new int[]{0,-200,-400,200,400}[timing.getSelectedItemPosition()];movingWatermark=moving.isChecked();hookMiddle=hookPosition.getSelectedItemPosition()==1;watermarkPlacement=placement.getSelectedItemPosition();getSharedPreferences("settings",MODE_PRIVATE).edit().putBoolean("movingWatermark",movingWatermark).putBoolean("hookMiddle",hookMiddle).putInt("watermarkPlacement",watermarkPlacement).apply();getSharedPreferences("settings",MODE_PRIVATE).edit().putBoolean("watermark",watermarkOn).putString("watermarkText",watermarkText).apply();if(captionsEnabled&&!SpeechModels.installed(this,selectedModel)){message("Download the selected speech model in AI Models & Tools first.");return;}if(liveMode){startLive(url.getText().toString().trim(),chosenLength);return;}if(source==null){message("Choose a video first.");return;}beginExport(chosenLength,chosenCount);});body.addView(make,new LinearLayout.LayoutParams(-1,dp(50)));gap(body,12);
+        Button make=button(liveMode?"Start chat-spike monitoring":"Create clips",()->{captionsEnabled=captionSwitch.isChecked();autoHighlights=highlights.isChecked();blurBackground=blur.isChecked();romanizeHindi=hinglish.isChecked();selectedStyle=style.getSelectedItemPosition();selectedModel=SpeechModels.ALL[model.getSelectedItemPosition()];hookText=hook.getText().toString().trim();rememberHeadline(hookText);watermarkOn=mark.isChecked();watermarkText=markText.getText().toString().trim();fillFrame=crop.isChecked();onlyStrong=strong.isChecked();outputHeight=quality.getSelectedItemPosition()==0?1920:1280;captionOffsetMs=new int[]{0,-200,-400,200,400}[timing.getSelectedItemPosition()];movingWatermark=moving.isChecked();hookMiddle=hookPosition.getSelectedItemPosition()==1;watermarkPlacement=placement.getSelectedItemPosition();getSharedPreferences("settings",MODE_PRIVATE).edit().putBoolean("movingWatermark",movingWatermark).putBoolean("hookMiddle",hookMiddle).putInt("watermarkPlacement",watermarkPlacement).apply();getSharedPreferences("settings",MODE_PRIVATE).edit().putBoolean("watermark",watermarkOn).putString("watermarkText",watermarkText).apply();if(captionsEnabled&&!SpeechModels.installed(this,selectedModel)){message("Download the selected speech model in AI Models & Tools first.");return;}if(liveMode){startLive(url.getText().toString().trim(),chosenLength);return;}if(source==null){message("Choose a video first.");return;}beginExport(chosenLength,chosenCount);});body.addView(make,new LinearLayout.LayoutParams(-1,dp(50)));gap(body,12);
         LinearLayout navRow=row();
         navRow.addView(softButton("My Viral Videos",this::vaultScreen),new LinearLayout.LayoutParams(0,dp(44),1));gapX(navRow,8);
         navRow.addView(softButton("Peak Hunt",this::gameScreen),new LinearLayout.LayoutParams(0,dp(44),1));gapX(navRow,8);
@@ -528,7 +529,63 @@ public final class MainActivity extends Activity {
         LinearLayout summary=row();summary.addView(badge(groups.size()+" videos",LAV,PURPLE));gapX(summary,6);summary.addView(badge(clips.size()+" clips",0xffF1F0F7,MUTED));body.addView(summary);gap(body,14);
         if(clips.isEmpty())body.addView(text("Your exported clips will appear here.",14,MUTED,false));
         for(List<Vault.Clip> group:groups.values()){Vault.Clip first=group.get(0);LinearLayout card=card();card.setBackground(rounded(0xffF7F4FF,0xffE3DBFF,18));LinearLayout top=row();top.addView(thumbnail(first));LinearLayout details=column();LinearLayout.LayoutParams d=new LinearLayout.LayoutParams(0,-2,1);d.leftMargin=dp(12);details.addView(text(first.title(),15,INK,true));gap(details,6);details.addView(text(group.size()+" viral clip(s) available  ›",12,PURPLE,true));top.addView(details,d);card.addView(top);card.setOnClickListener(v->groupScreen(first.source()));body.addView(card);gap(body,12);}
-        gap(body,6);body.addView(button("+  New Clip",this::home));
+        gap(body,6);
+        LinearLayout vaultRow=row();
+        vaultRow.addView(softButton("Storage",this::storageScreen),new LinearLayout.LayoutParams(0,dp(44),1));gapX(vaultRow,8);
+        vaultRow.addView(button("+  New Clip",this::home),new LinearLayout.LayoutParams(0,dp(44),1));
+        body.addView(vaultRow);
+    }
+    /** The saved headlines typed so far, newest first. */
+    private java.util.List<String> savedHeadlines(){
+        String raw=getSharedPreferences("settings",MODE_PRIVATE).getString("headlines","");
+        java.util.List<String> list=new ArrayList<>();
+        for(String part:raw.split("\n"))if(!part.trim().isEmpty())list.add(part.trim());
+        return list;
+    }
+    /** Keeps a headline as a chip, five at most and without repeats. */
+    private void rememberHeadline(String headline){
+        String value=headline.trim();
+        if(value.isEmpty())return;
+        java.util.List<String> list=savedHeadlines();
+        list.removeIf(kept->kept.equalsIgnoreCase(value));
+        list.add(0,value);
+        while(list.size()>5)list.remove(list.size()-1);
+        getSharedPreferences("settings",MODE_PRIVATE).edit().putString("headlines",String.join("\n",list)).apply();
+    }
+    private void storageScreen(){
+        base("Storage",true);
+        List<Vault.Clip> clips=vault.all();
+        Map<String,List<Vault.Clip>> groups=new LinkedHashMap<>();
+        for(Vault.Clip c:clips)groups.computeIfAbsent(c.source(),k->new ArrayList<>()).add(c);
+        long clipBytes=0;
+        for(Vault.Clip c:clips)clipBytes+=vault.video(c.id()).length()+vault.image(c.id()).length();
+        LinearLayout summary=cardWithTitle("▤","Storage used","Clips and source videos");
+        summary.addView(text(size(clipBytes),28,INK,true));gap(summary,6);
+        summary.addView(text(clips.size()+" clip(s) in "+groups.size()+" video(s)",12,MUTED,false));
+        body.addView(summary);gap(body,14);
+        if(clips.isEmpty())body.addView(text("Nothing stored yet. Your clips appear here with their size.",14,MUTED,false));
+        for(List<Vault.Clip> group:groups.values()){
+            Vault.Clip first=group.get(0);
+            long bytes=0;
+            for(Vault.Clip c:group)bytes+=vault.video(c.id()).length()+vault.image(c.id()).length();
+            LinearLayout card=card();LinearLayout top=row();top.addView(thumbnail(first));
+            LinearLayout details=column();LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.leftMargin=dp(12);
+            details.addView(text(first.title(),15,INK,true));gap(details,4);
+            details.addView(text(group.size()+" clip(s) • "+size(bytes),12,MUTED,false));
+            top.addView(details,p);card.addView(top);gap(card,10);
+            card.addView(softButton("Delete this video and its clips",()->deleteGroup(group)));
+            body.addView(card);gap(body,12);
+        }
+        body.addView(text("Clips and source videos stay on this device. Nothing is uploaded.",12,MUTED,false));
+    }
+    private void deleteGroup(List<Vault.Clip> group){
+        new AlertDialog.Builder(this).setMessage("Delete "+group.size()+" clip(s) of this video? This cannot be undone.").setNegativeButton("Cancel",null).setPositiveButton("Delete",(d,w)->{for(Vault.Clip c:group)vault.delete(c);storageScreen();}).show();
+    }
+    private static String size(long bytes){
+        if(bytes>=1024L*1024*1024)return String.format(Locale.US,"%.1f GB",bytes/1024.0/1024/1024);
+        if(bytes>=1024L*1024)return String.format(Locale.US,"%.1f MB",bytes/1024.0/1024);
+        if(bytes>=1024)return String.format(Locale.US,"%.0f KB",bytes/1024.0);
+        return bytes+" B";
     }
     private ImageView thumbnail(Vault.Clip clip){ImageView image=new ImageView(this);image.setBackground(rounded(0xffE9E6F5,0,12));image.setClipToOutline(true);image.setImageURI(Uri.fromFile(vault.image(clip.id())));image.setScaleType(ImageView.ScaleType.CENTER_CROP);image.setLayoutParams(new LinearLayout.LayoutParams(dp(78),dp(86)));return image;}
     private void groupScreen(String sourceId){
