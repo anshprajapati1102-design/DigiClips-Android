@@ -338,7 +338,7 @@ public final class MainActivity extends Activity {
             }
         }
         var item=new MediaItem.Builder().setUri(batchSource).setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder().setStartPositionMs(start).setEndPositionMs(end).build()).build();
-        List<androidx.media3.common.Effect> effects=new ArrayList<>();effects.add(blurBackground?new BlurBackground(fillFrame,outputHeight):Presentation.createForWidthAndHeight(outputHeight*9/16,outputHeight,fillFrame?Presentation.LAYOUT_SCALE_TO_FILL:Presentation.LAYOUT_SCALE_TO_FIT));
+        List<androidx.media3.common.Effect> effects=new ArrayList<>();effects.add(blurBackground?new BlurBackground(fillFrame,outputHeight):Presentation.createForWidthAndHeight(outputHeight*9/16,outputHeight,fillFrame?Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP:Presentation.LAYOUT_SCALE_TO_FIT));
         List<androidx.media3.effect.TextureOverlay> overlays=new ArrayList<>();
         if(clipHook!=null) overlays.add(BitmapOverlay.createStaticBitmapOverlay(clipHook));
         if(clipMark!=null) overlays.add(BitmapOverlay.createStaticBitmapOverlay(clipMark));
