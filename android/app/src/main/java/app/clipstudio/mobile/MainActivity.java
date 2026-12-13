@@ -45,6 +45,7 @@ public final class MainActivity extends Activity {
     private String watermarkText = "";
     private String watermarkLogo;
     private boolean movingWatermark, hookMiddle, watermarkRemoved, adPlaying, adsRemoved;
+    private int watermarkPlacement;
     private Runnable adReward;
     private Draft.Job draft;
     private SpeechModels.Spec selectedModel;
@@ -77,7 +78,7 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);vault=new Vault(this);
         android.content.SharedPreferences settings=getSharedPreferences("settings",MODE_PRIVATE);
-        watermarkOn=settings.getBoolean("watermark",false);watermarkText=settings.getString("watermarkText","");watermarkLogo=settings.getString("watermarkLogo",null);movingWatermark=settings.getBoolean("movingWatermark",false);hookMiddle=settings.getBoolean("hookMiddle",false);
+        watermarkOn=settings.getBoolean("watermark",false);watermarkText=settings.getString("watermarkText","");watermarkLogo=settings.getString("watermarkLogo",null);movingWatermark=settings.getBoolean("movingWatermark",false);hookMiddle=settings.getBoolean("hookMiddle",false);watermarkPlacement=settings.getInt("watermarkPlacement",3);
         draft=Draft.load(draftFile());
         home();
     }
@@ -286,7 +287,7 @@ public final class MainActivity extends Activity {
         body.addView(settings);gap(body,14);
         LinearLayout hooks=cardWithTitle("T","Hook Title Header","Viral text on the top blurred area");
         EditText hook=field("Auto-hook from the title, or type your own",hookText);hook.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(45)});
-        LinearLayout quickHooks=row();String[] quickTexts={"WAIT FOR IT!","HE DID NOT EXPECT THIS!","NOBODY SAW THIS"};
+        LinearLayout quickHooks=row();String[] quickTexts={"WAIT FOR IT!","HE DID NOT EXPECT THIS!","NOBODY SAW THIS","THIS CHANGES EVERYTHING","YOU WON'T BELIEVE THIS","THE MOMENT IT HAPPENED"};
         for(String quickText:quickTexts){TextView quick=badge(quickText,0xffF3F1FC,INK);quick.setClickable(true);quick.setOnClickListener(v->hook.setText(quickText));LinearLayout.LayoutParams qp=new LinearLayout.LayoutParams(-2,-2);qp.rightMargin=dp(6);quickHooks.addView(quick,qp);}
         HorizontalScrollView quickScroll=new HorizontalScrollView(this);quickScroll.setHorizontalScrollBarEnabled(false);quickScroll.addView(quickHooks);hooks.addView(quickScroll);gap(hooks,10);
         hooks.addView(hook);
@@ -301,6 +302,8 @@ public final class MainActivity extends Activity {
         if(watermarkLogo!=null){gapX(markRow,8);markRow.addView(softButton("Remove logo",()->{watermarkLogo=null;getSharedPreferences("settings",MODE_PRIVATE).edit().remove("watermarkLogo").apply();home();}),new LinearLayout.LayoutParams(0,dp(44),1));}
         watermarkCard.addView(markRow);gap(watermarkCard,8);
         Switch moving=new Switch(this);moving.setChecked(movingWatermark);watermarkCard.addView(switchRow("Moving watermark","Bobs slowly up and down",moving));gap(watermarkCard,8);
+        watermarkCard.addView(text("Watermark position",12,MUTED,false));gap(watermarkCard,6);
+        Spinner placement=new Spinner(this);placement.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"Top left","Top right","Bottom left","Bottom right"}));placement.setSelection(watermarkPlacement);watermarkCard.addView(placement);gap(watermarkCard,8);
         if(watermarkRemoved){LinearLayout removed=row();removed.addView(badge("Watermark removed for this session",LAV,PURPLE));watermarkCard.addView(removed);}
         else watermarkCard.addView(softButton("Remove watermark (watch an ad)",this::adScreen));
         body.addView(watermarkCard);gap(body,14);
@@ -314,7 +317,7 @@ public final class MainActivity extends Activity {
         Switch hinglish=new Switch(this);hinglish.setChecked(romanizeHindi);captions.addView(switchRow("Hindi in Latin letters","Hinglish captions",hinglish));gap(captions,8);
         captions.addView(text("Captions are generated on-device. Choose a downloaded model matching the spoken language.",12,MUTED,false));gap(captions,10);
         captions.addView(softButton("Download speech model",this::models));body.addView(captions);gap(body,16);
-        Button make=button(liveMode?"Start chat-spike monitoring":"Create clips",()->{captionsEnabled=captionSwitch.isChecked();autoHighlights=highlights.isChecked();blurBackground=blur.isChecked();romanizeHindi=hinglish.isChecked();selectedStyle=style.getSelectedItemPosition();selectedModel=SpeechModels.ALL[model.getSelectedItemPosition()];hookText=hook.getText().toString().trim();watermarkOn=mark.isChecked();watermarkText=markText.getText().toString().trim();fillFrame=crop.isChecked();onlyStrong=strong.isChecked();outputHeight=quality.getSelectedItemPosition()==0?1920:1280;captionOffsetMs=new int[]{0,-200,-400,200,400}[timing.getSelectedItemPosition()];movingWatermark=moving.isChecked();hookMiddle=hookPosition.getSelectedItemPosition()==1;getSharedPreferences("settings",MODE_PRIVATE).edit().putBoolean("movingWatermark",movingWatermark).putBoolean("hookMiddle",hookMiddle).apply();getSharedPreferences("settings",MODE_PRIVATE).edit().putBoolean("watermark",watermarkOn).putString("watermarkText",watermarkText).apply();if(captionsEnabled&&!SpeechModels.installed(this,selectedModel)){message("Download the selected speech model in AI Models & Tools first.");return;}if(liveMode){startLive(url.getText().toString().trim(),chosenLength);return;}if(source==null){message("Choose a video first.");return;}beginExport(chosenLength,chosenCount);});body.addView(make,new LinearLayout.LayoutParams(-1,dp(50)));gap(body,12);
+        Button make=button(liveMode?"Start chat-spike monitoring":"Create clips",()->{captionsEnabled=captionSwitch.isChecked();autoHighlights=highlights.isChecked();blurBackground=blur.isChecked();romanizeHindi=hinglish.isChecked();selectedStyle=style.getSelectedItemPosition();selectedModel=SpeechModels.ALL[model.getSelectedItemPosition()];hookText=hook.getText().toString().trim();watermarkOn=mark.isChecked();watermarkText=markText.getText().toString().trim();fillFrame=crop.isChecked();onlyStrong=strong.isChecked();outputHeight=quality.getSelectedItemPosition()==0?1920:1280;captionOffsetMs=new int[]{0,-200,-400,200,400}[timing.getSelectedItemPosition()];movingWatermark=moving.isChecked();hookMiddle=hookPosition.getSelectedItemPosition()==1;watermarkPlacement=placement.getSelectedItemPosition();getSharedPreferences("settings",MODE_PRIVATE).edit().putBoolean("movingWatermark",movingWatermark).putBoolean("hookMiddle",hookMiddle).putInt("watermarkPlacement",watermarkPlacement).apply();getSharedPreferences("settings",MODE_PRIVATE).edit().putBoolean("watermark",watermarkOn).putString("watermarkText",watermarkText).apply();if(captionsEnabled&&!SpeechModels.installed(this,selectedModel)){message("Download the selected speech model in AI Models & Tools first.");return;}if(liveMode){startLive(url.getText().toString().trim(),chosenLength);return;}if(source==null){message("Choose a video first.");return;}beginExport(chosenLength,chosenCount);});body.addView(make,new LinearLayout.LayoutParams(-1,dp(50)));gap(body,12);
         LinearLayout navRow=row();
         navRow.addView(softButton("My Viral Videos",this::vaultScreen),new LinearLayout.LayoutParams(0,dp(44),1));gapX(navRow,8);
         navRow.addView(softButton("Peak Hunt",this::gameScreen),new LinearLayout.LayoutParams(0,dp(44),1));gapX(navRow,8);
@@ -381,7 +384,7 @@ public final class MainActivity extends Activity {
         if(hook==null&&hookText.isEmpty()&&suggestion!=null)hook=makeHookBitmap(suggestion.title());
         final Bitmap clipHook=hook;
         String extra=suggestion==null?"":" • "+Suggest.hashtags(suggestion);
-        final Bitmap clipMark=watermarkOn&&!watermarkRemoved&&!movingWatermark?Watermark.frame(this,watermarkText,watermarkLogo==null?null:Uri.parse(watermarkLogo)):null;
+        final Bitmap clipMark=watermarkOn&&!watermarkRemoved&&!movingWatermark?Watermark.frame(this,watermarkText,watermarkLogo==null?null:Uri.parse(watermarkLogo),watermarkPlacement):null;
         final Bitmap clipMoving=watermarkOn&&!watermarkRemoved&&movingWatermark?Watermark.mark(this,watermarkText,watermarkLogo==null?null:Uri.parse(watermarkLogo)):null;
         List<Highlight.Word> timed=words;
         if(captionOffsetMs!=0&&!words.isEmpty()){
@@ -396,7 +399,7 @@ public final class MainActivity extends Activity {
         List<androidx.media3.effect.TextureOverlay> overlays=new ArrayList<>();
         if(clipHook!=null) overlays.add(BitmapOverlay.createStaticBitmapOverlay(clipHook));
         if(clipMark!=null) overlays.add(BitmapOverlay.createStaticBitmapOverlay(clipMark));
-        if(clipMoving!=null) overlays.add(new WatermarkOverlay(clipMoving));
+        if(clipMoving!=null) overlays.add(new WatermarkOverlay(clipMoving,watermarkPlacement));
         if(!timed.isEmpty()) overlays.add(new CaptionOverlay(timed,style));
         if(!overlays.isEmpty()) effects.add(new OverlayEffect(overlays));
         var edited=new EditedMediaItem.Builder(item).setEffects(new Effects(Collections.emptyList(),effects)).build();
