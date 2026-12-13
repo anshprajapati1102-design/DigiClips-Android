@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DigiClips — turn long videos into vertical clips</title>
+<meta name="description" content="An Android app that turns long videos and live streams into vertical 9:16 clips with on-device captions, automatic highlight detection and chat-spike monitoring.">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <div class="mark">▶</div>
+    <div class="wordmark"><strong>DIGICLIPS</strong><span>BY DIGIRG</span></div>
+    <nav class="spacer">
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="privacy.html">Privacy</a>
+      <a class="pill" href="https://github.com/anshprajapati1102-design/DigiClips-Android/releases/download/debug-apk/app-debug.apk">Download</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>Turn long videos into viral vertical clips, on your device.</h1>
+  <p class="lead">DigiClips finds the loudest, busiest moments of a video or a live stream, cuts them into 9:16 clips, and adds word-by-word captions, a hook header and your watermark. Everything runs on the phone: no upload, no account, no cloud.</p>
+  <div class="cta">
+    <a class="button" href="https://github.com/anshprajapati1102-design/DigiClips-Android/releases/download/debug-apk/app-debug.apk">Download for Android</a>
+    <a class="button soft" href="#ios">iOS app</a>
+  </div>
+  <p class="note">Android 10 or newer • 127 MB • a debug build, so allow installs from this source.</p>
+
+  <h2 id="features">What it does</h2>
+  <div class="grid">
+    <div class="card">
+      <div class="chip">⚡</div>
+      <h3>Automatic highlights</h3>
+      <p>Each second is scored by how far loudness and transients such as laughter or shouting climb above the previous ten seconds, after scaling that makes quiet and loud videos rank alike.</p>
+    </div>
+    <div class="card">
+      <div class="chip">CC</div>
+      <h3>Dynamic captions</h3>
+      <p>Offline speech recognition writes word-timed captions in four styles, with optional Hinglish in Latin letters for Hindi speech.</p>
+    </div>
+    <div class="card">
+      <div class="chip">T</div>
+      <h3>Hook headers and hashtags</h3>
+      <p>An optional title sits on the top blurred area, and the repeated words of the clip suggest a short title with hashtags you can copy.</p>
+    </div>
+    <div class="card">
+      <div class="chip">◉</div>
+      <h3>Live chat spikes</h3>
+      <p>Record a Twitch channel or a YouTube live stream and cut a clip when its chat jumps well above the rolling baseline: mean plus 2.5 standard deviations, one clip a minute at most.</p>
+    </div>
+    <div class="card">
+      <div class="chip">▦</div>
+      <h3>9:16 with a blurred background</h3>
+      <p>1080 by 1920 H.264 MP4 with a cinematic blur behind the video, or scaled to fit, plus a logo or @handle watermark bottom right.</p>
+    </div>
+    <div class="card">
+      <div class="chip">✓</div>
+      <h3>Drafts and a mini-game</h3>
+      <p>A job is saved after every finished clip, so the remaining clips can be resumed after the app closes, and Peak Hunt fills the wait.</p>
+    </div>
+  </div>
+
+  <h2 id="how">How it works</h2>
+  <div class="steps">
+    <div class="step"><h3>Choose a video</h3><p>Pick a file from the phone or paste a video link. Find automatic highlights, or cut evenly spaced segments.</p></div>
+    <div class="step"><h3>Set the clip</h3><p>Length from 10 seconds to 3 minutes, up to five clips, captions, a hook header, the blurred background and the watermark.</p></div>
+    <div class="step"><h3>Save and share</h3><p>Clips land in the in-app vault; save them to the Gallery or share them straight to Shorts, Reels or TikTok.</p></div>
+  </div>
+
+  <h2>Screens</h2>
+  <div class="screens">
+    <div class="screen">
+      <span class="badge">Home</span>
+      <div class="bar" style="margin-top:12px"></div>
+      <div class="bar short"></div>
+      <div class="tile">Normal Video &nbsp;|&nbsp; Live Stream</div>
+      <div class="bar" style="margin-top:12px"></div>
+      <div class="bar short"></div>
+    </div>
+    <div class="screen">
+      <span class="badge">Clip list</span>
+      <div class="bar" style="margin-top:12px"></div>
+      <div class="bar short"></div>
+      <div class="tile">9:16 Shorts &nbsp;•&nbsp; 20s</div>
+      <div class="bar" style="margin-top:12px"></div>
+      <div class="bar short"></div>
+    </div>
+    <div class="screen">
+      <span class="badge">Live monitor</span>
+      <div class="bar" style="margin-top:12px"></div>
+      <div class="bar short"></div>
+      <div class="tile">Chat spike: 42 messages in 10 s</div>
+      <div class="bar" style="margin-top:12px"></div>
+      <div class="bar short"></div>
+    </div>
+  </div>
+
+  <h2>Questions</h2>
+  <details><summary>Does my video leave the phone?</summary><p>No. Recognition, highlight detection and rendering run on the device. A video is only fetched when you paste a link, and a live stream is only recorded when you start monitoring.</p></details>
+  <details><summary>Why does it need a speech model download?</summary><p>Captions use an offline speech model, downloaded once per language in the app, because the recognition itself runs on the phone.</p></details>
+  <details><summary>Why is the Android build a debug APK?</summary><p>It is built by GitHub Actions from this project's source and attached to the debug-apk release, so it installs after allowing installs from that source. It is not on Google Play.</p></details>
+  <details><summary>Is this the original DigiClips app?</summary><p>No. It is an independent build of the same idea, made from public descriptions of the app; it uses none of its files, logos or services.</p></details>
+
+  <h2 id="ios">iOS</h2>
+  <p class="lead">The iOS app is being built separately: the same clip settings, captions and highlight detection in SwiftUI, exporting through AVFoundation. Its download link will appear here when the first build is ready.</p>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span>DigiClips by Digirg — an independent build.</span>
+    <span style="margin-left:auto"></span>
+    <a href="privacy.html">Privacy</a>
+    <a href="terms.html">Terms</a>
+    <a href="data-deletion.html">Data deletion</a>
+    <a href="https://github.com/anshprajapati1102-design/DigiClips-Android">Source</a>
+  </div>
+</footer>
+</body>
+</html>

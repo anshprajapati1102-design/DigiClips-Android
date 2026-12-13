@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy — DigiClips</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <div class="mark">▶</div>
+    <div class="wordmark"><strong>DIGICLIPS</strong><span>BY DIGIRG</span></div>
+    <nav class="spacer"><a href="index.html">Home</a><a href="terms.html">Terms</a><a href="data-deletion.html">Data deletion</a></nav>
+  </div>
+</header>
+<main class="wrap legal">
+  <h1>Privacy</h1>
+  <p class="lead">Last updated 13 December 2026. This describes the Android app built in this project, not the original DigiClips app on Google Play.</p>
+
+  <h2>What stays on your device</h2>
+  <ul>
+    <li>Videos you pick from the phone are read and rendered on the phone. They are not uploaded anywhere.</li>
+    <li>Speech recognition, highlight detection, captions, the blurred background and the watermark all run on the device.</li>
+    <li>Exported clips, their thumbnails, the saved job draft and your settings (caption style, speech model, watermark text or logo) are stored in the app's own storage.</li>
+    <li>Downloaded speech models are stored in the app's storage.</li>
+  </ul>
+
+  <h2>When the app uses the network</h2>
+  <ul>
+    <li>When you paste a video link, the app asks that site for the video through yt-dlp, so the site sees the request and the video is downloaded to the phone.</li>
+    <li>When you start live monitoring, the app records the stream from Twitch or YouTube, and reads that stream's public chat anonymously: Twitch over its IRC gateway, YouTube from the same chat endpoint the web player uses.</li>
+    <li>When you download a speech model, it is fetched from the model's published address.</li>
+  </ul>
+  <p>These requests are ordinary HTTPS requests from your phone. The app has no server of its own and sends nothing to its author.</p>
+
+  <h2>What the app does not do</h2>
+  <ul>
+    <li>No account, sign-in, advertising, analytics, crash reporting or telemetry.</li>
+    <li>No access to contacts, calendar, photos or location.</li>
+    <li>No selling or sharing of data, because there is none collected to sell or share.</li>
+  </ul>
+
+  <h2>Permissions</h2>
+  <ul>
+    <li>Internet: to fetch a video link, read live chat and download a speech model.</li>
+    <li>Read media: a video you choose with the document picker, and a logo image you choose for the watermark.</li>
+    <li>Write to Gallery: only when you tap Save to Gallery, which writes the clip to Movies/DigiClips.</li>
+  </ul>
+
+  <h2>Children</h2>
+  <p>The app is not directed at children and collects no personal data.</p>
+
+  <h2>Changes</h2>
+  <p>This page is updated with the app. Its history is visible in the project's repository.</p>
+
+  <h2>Contact</h2>
+  <p>Questions or problems: open an issue at <a href="https://github.com/anshprajapati1102-design/DigiClips-Android/issues">the project's issues</a>.</p>
+</main>
+<footer class="site">
+  <div class="wrap"><span>DigiClips by Digirg — an independent build.</span><span style="margin-left:auto"></span><a href="index.html">Home</a><a href="terms.html">Terms</a><a href="data-deletion.html">Data deletion</a></div>
+</footer>
+</body>
+</html>
