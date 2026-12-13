@@ -20,7 +20,9 @@ Changes prompted by the Play Store reviews of the app this imitates (3.9 stars, 
 
 Look: matched to the app's own store screenshots (Play Store listing) rather than copying any asset. The screen is a light lavender page of white rounded cards with thin borders, a purple accent for primary actions and switches, a brand header with the red logo mark, the DIGICLIPS / BY DIGIRG wordmark and a GO PRO pill (which explains that nothing here is locked), a pill-shaped Normal Video / Live Stream switch, caption-style tiles that show the live selection, lavender soft buttons for secondary actions, icon buttons in the clip list, and small chips for the 9:16 badge and the quick hook lines. The logo mark, fonts and wording are the app's own, not DigiClips' files.
 
-Not yet implemented: semantic AI analysis, and ads, billing, accounts or cloud sync. Hindi-to-Latin transliteration is approximate and does not improve speech recognition. Titles and hashtags are word-frequency suggestions, not language-model writing. The build does not use DigiClips' admin services, branding assets, ads, billing, or telemetry.
+Removing the watermark: "Remove watermark (watch an ad)" opens a rewarded-ad screen that lasts 15 seconds, then the watermark is left off every clip until the app closes. No ad network or advertising identifier is included, so that screen is a plain stand-in for the ad; there is no paid upgrade.
+
+Not yet implemented: semantic AI analysis, and billing, accounts or cloud sync. Hindi-to-Latin transliteration is approximate and does not improve speech recognition. Titles and hashtags are word-frequency suggestions, not language-model writing. The build does not use DigiClips' admin services, branding assets, ads, billing, or telemetry.
 
 Build with JDK 17 or later, Android SDK 35, and Gradle 8.11.1: `gradle :app:assembleDebug :app:testDebugUnitTest`. The Android project cannot be run with the iOS Run button.
 

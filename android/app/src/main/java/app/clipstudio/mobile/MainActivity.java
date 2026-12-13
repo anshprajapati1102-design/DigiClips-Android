@@ -44,7 +44,7 @@ public final class MainActivity extends Activity {
     private boolean watermarkOn;
     private String watermarkText = "";
     private String watermarkLogo;
-    private boolean movingWatermark, hookMiddle;
+    private boolean movingWatermark, hookMiddle, watermarkRemoved, adPlaying;
     private Draft.Job draft;
     private SpeechModels.Spec selectedModel;
     private int selectedStyle;
@@ -201,6 +201,7 @@ public final class MainActivity extends Activity {
         }
     }
     private void home() {
+        adPlaying=false;
         if(activeGame!=null){activeGame.stop();activeGame=null;}
         if(monitor!=null){liveScreen();return;}
         base(null,false);root.addView(appHeader(),0);
@@ -244,6 +245,8 @@ public final class MainActivity extends Activity {
         if(watermarkLogo!=null){gapX(markRow,8);markRow.addView(softButton("Remove logo",()->{watermarkLogo=null;getSharedPreferences("settings",MODE_PRIVATE).edit().remove("watermarkLogo").apply();home();}),new LinearLayout.LayoutParams(0,dp(44),1));}
         settings.addView(markRow);gap(settings,8);
         Switch moving=new Switch(this);moving.setChecked(movingWatermark);settings.addView(switchRow("Moving watermark","Bobs slowly up and down",moving));gap(settings,8);
+        if(watermarkRemoved){LinearLayout removed=row();removed.addView(badge("Watermark removed for this session",LAV,PURPLE));settings.addView(removed);}
+        else settings.addView(softButton("Remove watermark (watch an ad)",this::adScreen));gap(settings,8);
         body.addView(settings);gap(body,14);
         LinearLayout hooks=cardWithTitle("T","Hook Title Header","Viral text on the top blurred area");
         EditText hook=field("Auto-hook from the title, or type your own",hookText);hook.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(45)});
@@ -332,8 +335,8 @@ public final class MainActivity extends Activity {
         if(hook==null&&hookText.isEmpty()&&suggestion!=null)hook=makeHookBitmap(suggestion.title());
         final Bitmap clipHook=hook;
         String extra=suggestion==null?"":" • "+Suggest.hashtags(suggestion);
-        final Bitmap clipMark=watermarkOn&&!movingWatermark?Watermark.frame(this,watermarkText,watermarkLogo==null?null:Uri.parse(watermarkLogo)):null;
-        final Bitmap clipMoving=watermarkOn&&movingWatermark?Watermark.mark(this,watermarkText,watermarkLogo==null?null:Uri.parse(watermarkLogo)):null;
+        final Bitmap clipMark=watermarkOn&&!watermarkRemoved&&!movingWatermark?Watermark.frame(this,watermarkText,watermarkLogo==null?null:Uri.parse(watermarkLogo)):null;
+        final Bitmap clipMoving=watermarkOn&&!watermarkRemoved&&movingWatermark?Watermark.mark(this,watermarkText,watermarkLogo==null?null:Uri.parse(watermarkLogo)):null;
         List<Highlight.Word> timed=words;
         if(captionOffsetMs!=0&&!words.isEmpty()){
             timed=new ArrayList<>();
@@ -522,6 +525,45 @@ public final class MainActivity extends Activity {
             board.setPrimaryClip(android.content.ClipData.newPlainText("Hashtags",tags));
             message("Hashtags copied.");
         }).setNegativeButton("Cancel",null).setPositiveButton("Use as hook",(d,w)->{hookText=suggestion.title();home();}).show();
+    }
+    /** A stand-in for a rewarded ad: fifteen seconds, then the watermark comes off for the session. */
+    private void adScreen(){
+        if(adPlaying)return;
+        adPlaying=true;
+        root=column();root.setBackgroundColor(0xff111827);setContentView(root);
+        LinearLayout bar=row();bar.setPadding(dp(16),dp(14),dp(16),dp(14));bar.addView(text("AD BREAK",13,Color.WHITE,true));
+        TextView close=text("✕",18,Color.WHITE,false);close.setGravity(Gravity.RIGHT);close.setClickable(true);close.setOnClickListener(v->{adPlaying=false;home();});
+        bar.addView(close,new LinearLayout.LayoutParams(0,-2,1));root.addView(bar);
+        LinearLayout center=column();center.setGravity(Gravity.CENTER);
+        root.addView(center,new LinearLayout.LayoutParams(-1,0,1));
+        center.addView(text("Rewarded ad",24,Color.WHITE,true));gap(center,10);
+        TextView countdown=text(Ads.countdown(0),16,0xffD7D2F2,false);center.addView(countdown);gap(center,10);
+        TextView note=text("No ad network is included in this build: this 15-second screen stands in for the ad that removes the watermark.",14,0xff9AA3B2,false);
+        note.setGravity(Gravity.CENTER);center.addView(note);gap(center,18);
+        Button finish=button("Watching…",()->{});
+        finish.setEnabled(false);
+        center.addView(finish,new LinearLayout.LayoutParams(-1,dp(50)));
+        final int[] elapsed={0};
+        finish.setOnClickListener(v->{
+            if(!Ads.skippable(elapsed[0]))return;
+            adPlaying=false;watermarkRemoved=true;watermarkOn=false;
+            getSharedPreferences("settings",MODE_PRIVATE).edit().putBoolean("watermark",false).apply();
+            home();
+            message("The watermark is off for every clip until the app closes.");
+        });
+        new Thread(()->{
+            for(int second=1;second<=Ads.SECONDS&&adPlaying;second++){
+                try{Thread.sleep(1000);}catch(InterruptedException stopped){return;}
+                int now=second;
+                runOnUiThread(()->{
+                    if(!adPlaying)return;
+                    elapsed[0]=now;
+                    countdown.setText(Ads.countdown(now));
+                    finish.setText(Ads.skippable(now)?"Remove the watermark":"Watching…");
+                    finish.setEnabled(Ads.skippable(now));
+                });
+            }
+        },"ad-timer").start();
     }
     private void gameScreen(){
         if(activeGame!=null){activeGame.stop();activeGame=null;}
