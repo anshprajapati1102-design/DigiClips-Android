@@ -540,8 +540,50 @@ public final class MainActivity extends Activity {
     private void clipScreen(Vault.Clip clip) {
         base("Your Viral Clip",true);VideoView player=new VideoView(this);player.setVideoPath(vault.video(clip.id()).getAbsolutePath());MediaController controls=new MediaController(this);controls.setAnchorView(player);player.setMediaController(controls);player.setBackgroundColor(Color.BLACK);body.addView(player,new LinearLayout.LayoutParams(-1,dp(390)));player.setOnPreparedListener(mp->{player.setBackgroundColor(Color.TRANSPARENT);player.start();});gap(body,16);
         LinearLayout info=card();LinearLayout badges=row();badges.addView(badge("9:16 Shorts",LAV,PURPLE));gapX(badges,6);badges.addView(badge(clip.duration()/1000+"s Clip",0xffF1F0F7,MUTED));info.addView(badges);gap(info,12);info.addView(text(clip.title(),17,INK,true));gap(info,6);info.addView(text(clip.reason(),12,MUTED,false));body.addView(info);gap(body,14);
+        body.addView(softButton("Trim clip",()->trimScreen(clip)));gap(body,10);
         body.addView(button("↓  Save to Gallery",()->save(clip)),new LinearLayout.LayoutParams(-1,dp(48)));gap(body,10);
         LinearLayout clipActions=row();clipActions.addView(softButton("Share clip",()->share(clip)),new LinearLayout.LayoutParams(0,dp(44),1));gapX(clipActions,8);clipActions.addView(softButton("Delete clip",()->new AlertDialog.Builder(this).setMessage("Delete this clip from the vault?").setNegativeButton("Cancel",null).setPositiveButton("Delete",(d,w)->{vault.delete(clip);vaultScreen();}).show()),new LinearLayout.LayoutParams(0,dp(44),1));body.addView(clipActions);
+    }
+    /** Cuts a shorter clip out of a saved one, keeping it in the same video group. */
+    private void trimScreen(Vault.Clip clip){
+        long total=Math.max(1,clip.duration());
+        base("Trim Clip",true);
+        VideoView player=new VideoView(this);player.setVideoPath(vault.video(clip.id()).getAbsolutePath());
+        MediaController controls=new MediaController(this);controls.setAnchorView(player);player.setMediaController(controls);
+        player.setBackgroundColor(Color.BLACK);body.addView(player,new LinearLayout.LayoutParams(-1,dp(220)));
+        player.setOnPreparedListener(mp->{mp.setVolume(0,0);player.start();});
+        gap(body,14);
+        final long[] range={0,Math.min(total,15000)};
+        TextView summary=text(trimSummary(range[0],range[1]),14,PURPLE,true);body.addView(summary);gap(body,10);
+        int seconds=(int)Math.max(1,total/1000);
+        SeekBar startBar=new SeekBar(this);startBar.setMax(seconds);startBar.setProgress(0);body.addView(text("Start",12,MUTED,false));body.addView(startBar);gap(body,10);
+        SeekBar endBar=new SeekBar(this);endBar.setMax(seconds);endBar.setProgress((int)(range[1]/1000));body.addView(text("End",12,MUTED,false));body.addView(endBar);gap(body,14);
+        SeekBar.OnSeekBarChangeListener listener=new SeekBar.OnSeekBarChangeListener(){
+            @Override public void onProgressChanged(SeekBar bar,int value,boolean fromUser){
+                long start=startBar.getProgress()*1000L,end=endBar.getProgress()*1000L;
+                if(end<start+1000){if(bar==startBar)endBar.setProgress((int)(start/1000)+1);else startBar.setProgress(Math.max(0,(int)(end/1000)-1));}
+                range[0]=startBar.getProgress()*1000L;range[1]=Math.max(range[0]+1000,endBar.getProgress()*1000L);
+                summary.setText(trimSummary(range[0],range[1]));
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar){}
+            @Override public void onStopTrackingTouch(SeekBar bar){}
+        };
+        startBar.setOnSeekBarChangeListener(listener);endBar.setOnSeekBarChangeListener(listener);
+        Button saveTrim=button("Save trimmed clip",()->exportTrim(clip,range[0],range[1]));body.addView(saveTrim,new LinearLayout.LayoutParams(-1,dp(48)));gap(body,10);
+        body.addView(softButton("Back to the clip",()->clipScreen(clip)));
+    }
+    private static String trimSummary(long start,long end){
+        return String.format(Locale.US,"Trimmed clip: %d.%01d s to %d.%01d s (%.1f s)",start/1000,(start%1000)/100,end/1000,(end%1000)/100,(end-start)/1000.0);
+    }
+    private void exportTrim(Vault.Clip clip,long startMs,long endMs){
+        if(transformer!=null||transcriptionThread!=null){message("Wait for the current operation to finish.");return;}
+        String id=UUID.randomUUID().toString();java.io.File output=vault.video(id);
+        var item=new MediaItem.Builder().setUri(Uri.fromFile(vault.video(clip.id()))).setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder().setStartPositionMs(startMs).setEndPositionMs(endMs).build()).build();
+        transformer=new Transformer.Builder(this).setVideoMimeType(MimeTypes.VIDEO_H264).setAudioMimeType(MimeTypes.AUDIO_AAC).addListener(new Transformer.Listener(){
+            @Override public void onCompleted(Composition c,ExportResult result){try{var made=new Vault.Clip(id,clip.source(),clip.title(),"Trimmed clip",System.currentTimeMillis(),result.durationMs,"Trimmed from an earlier clip");vault.add(made);transformer=null;trimScreen(made);}catch(Exception e){output.delete();transformer=null;message("Couldn't save the trimmed clip: "+e.getMessage());}}
+            @Override public void onError(Composition c,ExportResult r,ExportException e){output.delete();transformer=null;message("Trim failed: "+e.getMessage());}
+        }).build();
+        try{transformer.start(new EditedMediaItem.Builder(item).build(),output.getAbsolutePath());}catch(Exception e){transformer=null;output.delete();message(e.getMessage());}
     }
     private void suggest(){
         if(liveMode||monitor!=null){message("Title suggestions work with a normal video.");return;}
