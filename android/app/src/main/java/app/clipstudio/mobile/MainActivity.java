@@ -44,7 +44,8 @@ public final class MainActivity extends Activity {
     private boolean watermarkOn;
     private String watermarkText = "";
     private String watermarkLogo;
-    private boolean movingWatermark, hookMiddle, watermarkRemoved, adPlaying;
+    private boolean movingWatermark, hookMiddle, watermarkRemoved, adPlaying, adsRemoved;
+    private Runnable adReward;
     private Draft.Job draft;
     private SpeechModels.Spec selectedModel;
     private int selectedStyle;
@@ -171,6 +172,21 @@ public final class MainActivity extends Activity {
         }
         ScrollView scroll=new ScrollView(this);scroll.setClipToPadding(false);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         body=column();body.setPadding(dp(16),dp(16),dp(16),dp(30));scroll.addView(body);
+        LinearLayout banner=banner();if(banner!=null)root.addView(banner);
+    }
+    /** A stand-in banner: the build includes no ad network, and a rewarded ad hides it for the session. */
+    private LinearLayout banner(){
+        if(adsRemoved)return null;
+        LinearLayout bar=row();bar.setBackground(rounded(CREAM,0xffF0DFC0,0));bar.setPadding(dp(12),dp(8),dp(12),dp(8));
+        bar.addView(badge("AD",Color.WHITE,ORANGE));gapX(bar,8);
+        LinearLayout texts=column();
+        texts.addView(text("Sponsored banner",12,INK,true));
+        texts.addView(text("Placeholder: no ad network is included.",10,MUTED,false));
+        bar.addView(texts,new LinearLayout.LayoutParams(0,-2,1));
+        TextView remove=softButton("Remove ads",()->adScreen(()->{adsRemoved=true;home();}));
+        remove.setTextSize(11);
+        bar.addView(remove);
+        return bar;
     }
     private LinearLayout styleTiles(Spinner style) {
         LinearLayout box=row();
@@ -528,8 +544,18 @@ public final class MainActivity extends Activity {
     }
     /** A stand-in for a rewarded ad: fifteen seconds, then the watermark comes off for the session. */
     private void adScreen(){
+        adScreen(()->{
+            watermarkRemoved=true;watermarkOn=false;
+            getSharedPreferences("settings",MODE_PRIVATE).edit().putBoolean("watermark",false).apply();
+            home();
+            message("The watermark is off for every clip until the app closes.");
+        });
+    }
+    /** A stand-in for a rewarded ad: fifteen seconds, then the reward runs. */
+    private void adScreen(Runnable reward){
         if(adPlaying)return;
         adPlaying=true;
+        adReward=reward;
         root=column();root.setBackgroundColor(0xff111827);setContentView(root);
         LinearLayout bar=row();bar.setPadding(dp(16),dp(14),dp(16),dp(14));bar.addView(text("AD BREAK",13,Color.WHITE,true));
         TextView close=text("✕",18,Color.WHITE,false);close.setGravity(Gravity.RIGHT);close.setClickable(true);close.setOnClickListener(v->{adPlaying=false;home();});
@@ -538,7 +564,7 @@ public final class MainActivity extends Activity {
         root.addView(center,new LinearLayout.LayoutParams(-1,0,1));
         center.addView(text("Rewarded ad",24,Color.WHITE,true));gap(center,10);
         TextView countdown=text(Ads.countdown(0),16,0xffD7D2F2,false);center.addView(countdown);gap(center,10);
-        TextView note=text("No ad network is included in this build: this 15-second screen stands in for the ad that removes the watermark.",14,0xff9AA3B2,false);
+            TextView note=text("No ad network is included in this build: this 15-second screen stands in for the ad.",14,0xff9AA3B2,false);
         note.setGravity(Gravity.CENTER);center.addView(note);gap(center,18);
         Button finish=button("Watching…",()->{});
         finish.setEnabled(false);
@@ -546,10 +572,9 @@ public final class MainActivity extends Activity {
         final int[] elapsed={0};
         finish.setOnClickListener(v->{
             if(!Ads.skippable(elapsed[0]))return;
-            adPlaying=false;watermarkRemoved=true;watermarkOn=false;
-            getSharedPreferences("settings",MODE_PRIVATE).edit().putBoolean("watermark",false).apply();
-            home();
-            message("The watermark is off for every clip until the app closes.");
+            adPlaying=false;
+            Runnable done=adReward;adReward=null;
+            if(done!=null)done.run();
         });
         new Thread(()->{
             for(int second=1;second<=Ads.SECONDS&&adPlaying;second++){
@@ -559,7 +584,7 @@ public final class MainActivity extends Activity {
                     if(!adPlaying)return;
                     elapsed[0]=now;
                     countdown.setText(Ads.countdown(now));
-                    finish.setText(Ads.skippable(now)?"Remove the watermark":"Watching…");
+                    finish.setText(Ads.skippable(now)?"Claim the reward":"Watching…");
                     finish.setEnabled(Ads.skippable(now));
                 });
             }
