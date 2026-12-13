@@ -533,7 +533,18 @@ public final class MainActivity extends Activity {
         base(group.get(0).title(),true);body.addView(text(group.size()+" clip(s) from this video",12,MUTED,false));gap(body,14);
         int i=1;for(Vault.Clip c:group){LinearLayout item=card();LinearLayout top=row();top.addView(thumbnail(c));LinearLayout details=column();LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-2,1);params.leftMargin=dp(12);LinearLayout titleRow=row();titleRow.addView(text("Clip "+i++,15,INK,true),new LinearLayout.LayoutParams(0,-2,1));titleRow.addView(badge("9:16 Shorts",LAV,PURPLE));details.addView(titleRow);gap(details,6);details.addView(text("Duration: "+c.duration()/1000+"s",12,PURPLE,true));gap(details,4);details.addView(text(android.text.format.DateFormat.format("dd MMM, hh:mm a",c.created()).toString(),11,MUTED,false));top.addView(details,params);item.addView(top);gap(item,12);
             LinearLayout actions=row();actions.addView(softButton("▶  Play Clip",()->clipScreen(c)),new LinearLayout.LayoutParams(0,dp(42),1));gapX(actions,8);actions.addView(iconButton("↓",PURPLE,()->save(c)));gapX(actions,6);actions.addView(iconButton("↗",PURPLE,()->share(c)));gapX(actions,6);actions.addView(iconButton("✕",RED,()->new AlertDialog.Builder(this).setMessage("Delete this clip?").setNegativeButton("Cancel",null).setPositiveButton("Delete",(dialog,w)->{vault.delete(c);groupScreen(sourceId);}).show()));item.addView(actions);body.addView(item);gap(body,12);}
+        body.addView(softButton("Save all to Gallery",()->saveAll(group)));gap(body,12);
         body.addView(button("+  New Clip",this::home));
+    }
+    /** Writes every clip of this video to the Gallery, one after another. */
+    private void saveAll(List<Vault.Clip> group){
+        message("Saving "+group.size()+" clip(s) to the Gallery…");
+        new Thread(()->{
+            int saved=0;String failure=null;
+            for(Vault.Clip c:group)try{vault.gallery(c);saved++;}catch(Exception e){failure=e.getMessage();break;}
+            int total=saved;String error=failure;
+            runOnUiThread(()->message(error==null?"Saved "+total+" clip(s) to the Gallery.":"Saved "+total+" clip(s), then stopped: "+error));
+        },"save-all").start();
     }
     private void save(Vault.Clip clip){new Thread(()->{try{vault.gallery(clip);runOnUiThread(()->message("Saved to Gallery."));}catch(Exception e){runOnUiThread(()->message("Couldn't save: "+e.getMessage()));}}).start();}
     private void share(Vault.Clip clip){Uri uri=FileProvider.getUriForFile(this,getPackageName()+".clips",vault.video(clip.id()));Intent send=new Intent(Intent.ACTION_SEND);send.setType("video/mp4");send.putExtra(Intent.EXTRA_STREAM,uri);send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(Intent.createChooser(send,"Share clip"));}
@@ -541,6 +552,7 @@ public final class MainActivity extends Activity {
         base("Your Viral Clip",true);VideoView player=new VideoView(this);player.setVideoPath(vault.video(clip.id()).getAbsolutePath());MediaController controls=new MediaController(this);controls.setAnchorView(player);player.setMediaController(controls);player.setBackgroundColor(Color.BLACK);body.addView(player,new LinearLayout.LayoutParams(-1,dp(390)));player.setOnPreparedListener(mp->{player.setBackgroundColor(Color.TRANSPARENT);player.start();});gap(body,16);
         LinearLayout info=card();LinearLayout badges=row();badges.addView(badge("9:16 Shorts",LAV,PURPLE));gapX(badges,6);badges.addView(badge(clip.duration()/1000+"s Clip",0xffF1F0F7,MUTED));info.addView(badges);gap(info,12);info.addView(text(clip.title(),17,INK,true));gap(info,6);info.addView(text(clip.reason(),12,MUTED,false));body.addView(info);gap(body,14);
         body.addView(softButton("Trim clip",()->trimScreen(clip)));gap(body,10);
+        body.addView(softButton("Rename clip",()->renameClip(clip)));gap(body,10);
         body.addView(button("↓  Save to Gallery",()->save(clip)),new LinearLayout.LayoutParams(-1,dp(48)));gap(body,10);
         LinearLayout clipActions=row();clipActions.addView(softButton("Share clip",()->share(clip)),new LinearLayout.LayoutParams(0,dp(44),1));gapX(clipActions,8);clipActions.addView(softButton("Delete clip",()->new AlertDialog.Builder(this).setMessage("Delete this clip from the vault?").setNegativeButton("Cancel",null).setPositiveButton("Delete",(d,w)->{vault.delete(clip);vaultScreen();}).show()),new LinearLayout.LayoutParams(0,dp(44),1));body.addView(clipActions);
     }
@@ -584,6 +596,18 @@ public final class MainActivity extends Activity {
             @Override public void onError(Composition c,ExportResult r,ExportException e){output.delete();transformer=null;message("Trim failed: "+e.getMessage());}
         }).build();
         try{transformer.start(new EditedMediaItem.Builder(item).build(),output.getAbsolutePath());}catch(Exception e){transformer=null;output.delete();message(e.getMessage());}
+    }
+    /** Gives a clip a new title, which shows in the vault and its group. */
+    private void renameClip(Vault.Clip clip){
+        EditText name=new EditText(this);name.setSingleLine(true);name.setText(clip.title());
+        name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(60)});
+        LinearLayout sheet=card();sheet.addView(text("Rename clip",16,INK,true));gap(sheet,8);sheet.addView(name);
+        new AlertDialog.Builder(this).setView(sheet).setNegativeButton("Cancel",null).setPositiveButton("Rename",(d,w)->{
+            String title=name.getText().toString().trim();
+            if(title.isEmpty()){message("A clip needs a title.");return;}
+            try{vault.rename(clip,title);var renamed=new Vault.Clip(clip.id(),clip.source(),title,clip.creator(),clip.created(),clip.duration(),clip.reason());clipScreen(renamed);}
+            catch(Exception e){message("Couldn't rename the clip: "+e.getMessage());}
+        }).show();
     }
     private void suggest(){
         if(liveMode||monitor!=null){message("Title suggestions work with a normal video.");return;}

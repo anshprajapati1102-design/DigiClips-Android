@@ -20,6 +20,8 @@ Changes prompted by the Play Store reviews of the app this imitates (3.9 stars, 
 
 Look: matched to the app's own store screenshots (Play Store listing) rather than copying any asset. The screen is a light lavender page of white rounded cards with thin borders, a purple accent for primary actions and switches, a brand header with the red logo mark, the DIGICLIPS / BY DIGIRG wordmark and a GO PRO pill (which explains that nothing here is locked), a pill-shaped Normal Video / Live Stream switch, caption-style tiles that show the live selection, lavender soft buttons for secondary actions, icon buttons in the clip list, and small chips for the 9:16 badge and the quick hook lines. The logo mark, fonts and wording are the app's own, not DigiClips' files.
 
+More clip tools: a saved clip can be trimmed with two start/end bars (the trimmed clip stays in the same video group), renamed, saved to the Gallery one by one, or written to the Gallery all at once from its video group.
+
 Banner ads: a small AD bar sits at the bottom of every screen. "Remove ads" on it runs the 15-second rewarded-ad screen, after which the banner stays hidden until the app closes. No ad network or advertising identifier is included, so both the banner and the rewarded-ad screen are placeholders; there is no paid upgrade.
 
 Removing the watermark: "Remove watermark (watch an ad)" opens a rewarded-ad screen that lasts 15 seconds, then the watermark is left off every clip until the app closes. No ad network or advertising identifier is included, so that screen is a plain stand-in for the ad; there is no paid upgrade.

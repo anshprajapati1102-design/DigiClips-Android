@@ -49,6 +49,17 @@ final class Vault {
         } finally { temp.delete(); }
     }
 
+    /** Gives a clip a new title without touching its video or thumbnail. */
+    void rename(Clip clip, String title) throws Exception {
+        var json = new JSONObject().put("id", clip.id).put("source", clip.source).put("title", title)
+            .put("creator", clip.creator).put("created", clip.created).put("duration", clip.duration).put("reason", clip.reason);
+        File temp = File.createTempFile("clip-", ".pending", folder);
+        try {
+            Files.write(temp.toPath(), json.toString().getBytes(StandardCharsets.UTF_8));
+            if (!temp.renameTo(info(clip.id()))) throw new IOException("Couldn't rename the clip.");
+        } finally { temp.delete(); }
+    }
+
     List<Clip> all() {
         File[] rows = folder.listFiles((dir, name) -> name.endsWith(".json"));
         List<Clip> clips = new ArrayList<>();
