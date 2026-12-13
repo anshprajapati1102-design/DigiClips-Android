@@ -1,0 +1,25 @@
+# Android app
+
+The Android project is in this folder. It is an early, independent implementation, not the original DigiClips Android source.
+
+Current functionality: select a local video or import a supported HTTPS video link; optionally select audio-activity highlights and export up to five 9:16 H.264 MP4 clips with a blurred background, hooks and offline word-timed captions in four styles (with optional Hindi-to-Latin transliteration). Browse, preview, save, share, and delete clips. Download a matching Vosk model for captions. Import depends on source availability and permissions.
+
+Live Stream mode: paste a Twitch channel link or a YouTube live link (a live watch, youtu.be, or channel /live link, which the app resolves) and the app records the stream (up to 2 hours) while reading its public chat. Twitch chat is read over its anonymous IRC gateway; YouTube chat is read from the stream page's own chat endpoint, the same one the web player uses, so it can break when YouTube changes that page. When a 10-second chat bucket jumps well above the rolling 5-minute baseline (mean + 2.5 standard deviations, at least 8 messages, one clip per minute at most), it cuts a clip around that moment from the recording and exports it with the chosen settings. The app must stay open while monitoring. Twitch can refuse anonymous chat, and a YouTube video must be live with chat open; monitoring then stops with a message instead of guessing. Other sites can only be recorded for about 3 minutes, without chat. Live recording, both chat connections and clip cutting have not been tested on a device.
+
+Automatic highlight detection scores each second by how far loudness and transients (laughter, applause, shouting) climb above the preceding ten seconds, after scaling by median and median absolute deviation so quiet and loud videos rank alike. Strength is the strongest moment; extra clips take the next separate moments, then evenly spaced segments. This is a heuristic suggestion, not semantic AI and not a viral prediction.
+
+Peak Hunt mini-game: tap when the sweeping marker crosses the glowing zone, eight rounds, scoring faster marker and streaks. It keeps a best score on the device and is separate from clip creation.
+
+On-device titles and hashtags: "Suggest title & hashtags" listens to the first minute with the downloaded speech model, ranks the repeated words after dropping filler, and offers a short title plus up to five hashtags, always including #shorts. The title can become the hook header, and the hashtags can be copied. When captions are on and no hook is typed, the exported clip uses the suggested title as its header and stores the hashtags with the clip.
+
+Watermark: switch it on and type text, or choose a logo image with the document picker. The watermark is drawn in the bottom-right corner of every exported clip, including clips cut from a live stream, and the text and logo choice are remembered between launches. An unreadable logo is skipped instead of failing the export.
+
+Drafts: a clip job is saved after each finished clip, so closing the app, or the app being stopped, does not lose the clips still to cut. The home screen then offers "Resume clips", which checks the video is still readable, continues from the next clip with the same hook, settings and picks, and groups the new clips with the earlier ones. Cancelling a job deletes its draft; finished jobs clear it. Resuming re-cuts the remaining clips from the source; it does not continue a partly rendered clip.
+
+Look: matched to the app's own store screenshots (Play Store listing) rather than copying any asset. The screen is a light lavender page of white rounded cards with thin borders, a purple accent for primary actions and switches, a brand header with the red logo mark, the DIGICLIPS / BY DIGIRG wordmark and a GO PRO pill (which explains that nothing here is locked), a pill-shaped Normal Video / Live Stream switch, caption-style tiles that show the live selection, lavender soft buttons for secondary actions, icon buttons in the clip list, and small chips for the 9:16 badge and the quick hook lines. The logo mark, fonts and wording are the app's own, not DigiClips' files.
+
+Not yet implemented: semantic AI analysis, and ads, billing, accounts or cloud sync. Hindi-to-Latin transliteration is approximate and does not improve speech recognition. Titles and hashtags are word-frequency suggestions, not language-model writing. The build does not use DigiClips' admin services, branding assets, ads, billing, or telemetry.
+
+Build with JDK 17 or later, Android SDK 35, and Gradle 8.11.1: `gradle :app:assembleDebug :app:testDebugUnitTest`. The Android project cannot be run with the iOS Run button.
+
+GitHub Actions builds it too: `.github/workflows/android-apk.yml` runs the unit tests, builds the debug APK on every push and pull request, keeps it as the `digiclips-debug-apk` artifact, and on `main` uploads it to the `debug-apk` release, whose `app-debug.apk` link installs on a phone after allowing installs from that source. The workflow needs the project pushed to a GitHub repository before it can run.
