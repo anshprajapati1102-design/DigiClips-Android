@@ -38,9 +38,9 @@ final class CaptionOverlay extends BitmapOverlay {
         String word = words.get(active).text();
         if (style != 3) word = word.toUpperCase(Locale.ROOT);
         paint.setTypeface(Typeface.create("sans-serif", style == 3 ? Typeface.NORMAL : Typeface.BOLD));
-        paint.setTextSize(style == 3 ? 62 : 80);
-        while (paint.measureText(word) > 920 && paint.getTextSize() > 32) paint.setTextSize(paint.getTextSize() - 2);
-        float width = paint.measureText(word), x = (1080 - width) / 2, y = 1420;
+        paint.setTextSize(style == 3 ? 72 : 92);
+        while (paint.measureText(word) > 1000 && paint.getTextSize() > 40) paint.setTextSize(paint.getTextSize() - 2);
+        float width = paint.measureText(word), x = (1080 - width) / 2, y = 1370;
         if (style == 3) {
             paint.setColor(0xbb111827);paint.setStyle(Paint.Style.FILL);
             canvas.drawRoundRect(x - 22, y - paint.getTextSize() - 8, x + width + 22, y + 20, 12, 12, paint);

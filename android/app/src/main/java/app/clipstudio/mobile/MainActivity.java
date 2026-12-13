@@ -50,7 +50,8 @@ public final class MainActivity extends Activity {
     private boolean captionsEnabled;
     private Thread transcriptionThread;
     private int exportGeneration;
-    private boolean liveMode, autoHighlights, romanizeHindi, blurBackground = true;
+    private boolean liveMode, autoHighlights, romanizeHindi, blurBackground = true, fillFrame, onlyStrong;
+    private int captionOffsetMs, outputHeight = 1920;
     private List<Highlight.Pick> picks = Collections.emptyList();
     private String downloadProcess;
     private java.io.File importedVideo;
@@ -229,6 +230,12 @@ public final class MainActivity extends Activity {
         LinearLayout settings=cardWithTitle("⚙","Clip settings","Length, framing and watermark");
         settings.addView(text("Clip length",12,MUTED,false));gap(settings,6);Spinner length=new Spinner(this);String[] lengths={"20 seconds","10 seconds","30 seconds","60 seconds","120 seconds","180 seconds"};int[] seconds={20,10,30,60,120,180};length.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,lengths));settings.addView(length);gap(settings,12);
         settings.addView(text("Output: 9:16 vertical • H.264 MP4",12,MUTED,false));gap(settings,12);Switch highlights=new Switch(this);highlights.setChecked(autoHighlights);if(!liveMode){settings.addView(switchRow("Find automatic highlights","Loudness and reaction peaks",highlights));gap(settings,6);settings.addView(text("Peaks suggest clips, but don't guarantee viral moments.",12,MUTED,false));gap(settings,10);}Switch blur=new Switch(this);blur.setChecked(blurBackground);settings.addView(switchRow("Blurred background","Cinematic framing behind the 9:16 video",blur));gap(settings,6);
+        Switch crop=new Switch(this);crop.setChecked(fillFrame);settings.addView(switchRow("Fill the frame","Crop to cover 9:16 instead of a blurred fit",crop));gap(settings,8);
+        Switch strong=new Switch(this);strong.setChecked(onlyStrong);settings.addView(switchRow("Only strong moments","Fewer clips rather than filler segments",strong));gap(settings,10);
+        settings.addView(text("Output quality",12,MUTED,false));gap(settings,6);
+        Spinner quality=new Spinner(this);quality.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"1080p (best)","720p (faster)"}));settings.addView(quality);gap(settings,10);
+        settings.addView(text("Caption timing",12,MUTED,false));gap(settings,6);
+        Spinner timing=new Spinner(this);timing.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"Captions on time","Captions 0.2 s earlier","Captions 0.4 s earlier","Captions 0.2 s later","Captions 0.4 s later"}));settings.addView(timing);gap(settings,10);
         Switch mark=new Switch(this);mark.setChecked(watermarkOn);settings.addView(switchRow("Watermark on clips","Your handle or logo, bottom right",mark));gap(settings,10);
         EditText markText=field("Watermark text, like @yourhandle",watermarkText);settings.addView(markText);gap(settings,8);
         settings.addView(text(watermarkLogo==null?"No logo image: the text above is used instead.":"A logo image replaces the text.",12,MUTED,false));gap(settings,8);
@@ -254,7 +261,7 @@ public final class MainActivity extends Activity {
         Switch hinglish=new Switch(this);hinglish.setChecked(romanizeHindi);captions.addView(switchRow("Hindi in Latin letters","Hinglish captions",hinglish));gap(captions,8);
         captions.addView(text("Captions are generated on-device. Choose a downloaded model matching the spoken language.",12,MUTED,false));gap(captions,10);
         captions.addView(softButton("Download speech model",this::models));body.addView(captions);gap(body,16);
-        Button make=button(liveMode?"Start chat-spike monitoring":"Create clips",()->{captionsEnabled=captionSwitch.isChecked();autoHighlights=highlights.isChecked();blurBackground=blur.isChecked();romanizeHindi=hinglish.isChecked();selectedStyle=style.getSelectedItemPosition();selectedModel=SpeechModels.ALL[model.getSelectedItemPosition()];hookText=hook.getText().toString().trim();watermarkOn=mark.isChecked();watermarkText=markText.getText().toString().trim();getSharedPreferences("settings",MODE_PRIVATE).edit().putBoolean("watermark",watermarkOn).putString("watermarkText",watermarkText).apply();if(captionsEnabled&&!SpeechModels.installed(this,selectedModel)){message("Download the selected speech model in AI Models & Tools first.");return;}if(liveMode){startLive(url.getText().toString().trim(),seconds[length.getSelectedItemPosition()]);return;}if(source==null){message("Choose a video first.");return;}beginExport(seconds[length.getSelectedItemPosition()],count.getSelectedItemPosition()+1);});body.addView(make,new LinearLayout.LayoutParams(-1,dp(50)));gap(body,12);
+        Button make=button(liveMode?"Start chat-spike monitoring":"Create clips",()->{captionsEnabled=captionSwitch.isChecked();autoHighlights=highlights.isChecked();blurBackground=blur.isChecked();romanizeHindi=hinglish.isChecked();selectedStyle=style.getSelectedItemPosition();selectedModel=SpeechModels.ALL[model.getSelectedItemPosition()];hookText=hook.getText().toString().trim();watermarkOn=mark.isChecked();watermarkText=markText.getText().toString().trim();fillFrame=crop.isChecked();onlyStrong=strong.isChecked();outputHeight=quality.getSelectedItemPosition()==0?1920:1280;captionOffsetMs=new int[]{0,-200,-400,200,400}[timing.getSelectedItemPosition()];getSharedPreferences("settings",MODE_PRIVATE).edit().putBoolean("watermark",watermarkOn).putString("watermarkText",watermarkText).apply();if(captionsEnabled&&!SpeechModels.installed(this,selectedModel)){message("Download the selected speech model in AI Models & Tools first.");return;}if(liveMode){startLive(url.getText().toString().trim(),seconds[length.getSelectedItemPosition()]);return;}if(source==null){message("Choose a video first.");return;}beginExport(seconds[length.getSelectedItemPosition()],count.getSelectedItemPosition()+1);});body.addView(make,new LinearLayout.LayoutParams(-1,dp(50)));gap(body,12);
         LinearLayout navRow=row();
         navRow.addView(softButton("My Viral Videos",this::vaultScreen),new LinearLayout.LayoutParams(0,dp(44),1));gapX(navRow,8);
         navRow.addView(softButton("Peak Hunt",this::gameScreen),new LinearLayout.LayoutParams(0,dp(44),1));gapX(navRow,8);
@@ -290,14 +297,14 @@ public final class MainActivity extends Activity {
         exportGeneration++;
         if(!autoHighlights){picks=new ArrayList<>();for(int i=0;i<count;i++)picks.add(new Highlight.Pick(i*seconds*1000L,"Consecutive segment"));saveDraft();exportNext();return;}
         int generation=exportGeneration;Uri input=batchSource;status.setText("Analyzing audio activity… Keep the app open.");
-        transcriptionThread=new Thread(()->{try{Highlight.Signal signal=AudioHighlights.analyze(getApplicationContext(),input);List<Highlight.Pick> found=Highlight.chooseMany(signal,sourceDuration,seconds*1000L,count);runOnUiThread(()->{if(generation!=exportGeneration)return;transcriptionThread=null;if(found.size()<count){status.setText("Analysis failed.");message("Couldn't find enough non-overlapping segments. Try fewer clips.");return;}picks=found;saveDraft();exportNext();});}catch(Exception e){runOnUiThread(()->{if(generation!=exportGeneration)return;transcriptionThread=null;status.setText("Analysis failed.");message("Couldn't analyze audio: "+e.getMessage());});}});transcriptionThread.start();
+        transcriptionThread=new Thread(()->{try{Highlight.Signal signal=AudioHighlights.analyze(getApplicationContext(),input);List<Highlight.Pick> found=Highlight.chooseMany(signal,sourceDuration,seconds*1000L,count,!onlyStrong);runOnUiThread(()->{if(generation!=exportGeneration)return;transcriptionThread=null;if(found.isEmpty()){status.setText("Analysis failed.");message("No strong moment was found. Turn off 'Only strong moments' to also get evenly spaced clips.");return;}if(!onlyStrong&&found.size()<count){status.setText("Analysis failed.");message("Couldn't find enough non-overlapping segments. Try fewer clips.");return;}picks=found;pendingCount=onlyStrong?found.size():count;saveDraft();exportNext();});}catch(Exception e){runOnUiThread(()->{if(generation!=exportGeneration)return;transcriptionThread=null;status.setText("Analysis failed.");message("Couldn't analyze audio: "+e.getMessage());});}});transcriptionThread.start();
     }
     private Bitmap makeHookBitmap(String value) {
         Bitmap bitmap=Bitmap.createBitmap(1080,1920,Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(bitmap);
-        Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD));p.setTextSize(58);
-        while(p.measureText(value)>940 && p.getTextSize()>28)p.setTextSize(p.getTextSize()-2);
-        float width=p.measureText(value);p.setColor(0xdd111827);canvas.drawRoundRect((1080-width)/2-24,140,(1080+width)/2+24,230,16,16,p);
-        p.setColor(Color.WHITE);canvas.drawText(value,(1080-width)/2,204,p);return bitmap;
+        Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD));p.setTextSize(66);
+        while(p.measureText(value)>960 && p.getTextSize()>30)p.setTextSize(p.getTextSize()-2);
+        float width=p.measureText(value);p.setColor(0xdd111827);canvas.drawRoundRect((1080-width)/2-24,130,(1080+width)/2+24,244,16,16,p);
+        p.setColor(Color.WHITE);canvas.drawText(value,(1080-width)/2,218,p);return bitmap;
     }
     private void exportNext() {
         if(clipIndex>=pendingCount){activeOutput=null;hookBitmap=null;Runnable done=batchDone;batchDone=null;batchFailed=null;if(done!=null)done.run();else{Draft.clear(draftFile());draft=null;vaultScreen();}return;}
@@ -322,12 +329,20 @@ public final class MainActivity extends Activity {
         final Bitmap clipHook=hook;
         String extra=suggestion==null?"":" • "+Suggest.hashtags(suggestion);
         final Bitmap clipMark=watermarkOn?Watermark.frame(this,watermarkText,watermarkLogo==null?null:Uri.parse(watermarkLogo)):null;
+        List<Highlight.Word> timed=words;
+        if(captionOffsetMs!=0&&!words.isEmpty()){
+            timed=new ArrayList<>();
+            for(Highlight.Word word:words){
+                long from=word.startMs()+captionOffsetMs,to=word.endMs()+captionOffsetMs;
+                if(to>0)timed.add(new Highlight.Word(word.text(),Math.max(0,from),Math.max(1,to)));
+            }
+        }
         var item=new MediaItem.Builder().setUri(batchSource).setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder().setStartPositionMs(start).setEndPositionMs(end).build()).build();
-        List<androidx.media3.common.Effect> effects=new ArrayList<>();effects.add(blurBackground?new BlurBackground():Presentation.createForWidthAndHeight(1080,1920,Presentation.LAYOUT_SCALE_TO_FIT));
+        List<androidx.media3.common.Effect> effects=new ArrayList<>();effects.add(blurBackground?new BlurBackground(fillFrame,outputHeight):Presentation.createForWidthAndHeight(outputHeight*9/16,outputHeight,fillFrame?Presentation.LAYOUT_SCALE_TO_FILL:Presentation.LAYOUT_SCALE_TO_FIT));
         List<androidx.media3.effect.TextureOverlay> overlays=new ArrayList<>();
         if(clipHook!=null) overlays.add(BitmapOverlay.createStaticBitmapOverlay(clipHook));
         if(clipMark!=null) overlays.add(BitmapOverlay.createStaticBitmapOverlay(clipMark));
-        if(!words.isEmpty()) overlays.add(new CaptionOverlay(words,style));
+        if(!timed.isEmpty()) overlays.add(new CaptionOverlay(timed,style));
         if(!overlays.isEmpty()) effects.add(new OverlayEffect(overlays));
         var edited=new EditedMediaItem.Builder(item).setEffects(new Effects(Collections.emptyList(),effects)).build();
         transformer=new Transformer.Builder(this).setVideoMimeType(MimeTypes.VIDEO_H264).setAudioMimeType(MimeTypes.AUDIO_AAC).addListener(new Transformer.Listener(){

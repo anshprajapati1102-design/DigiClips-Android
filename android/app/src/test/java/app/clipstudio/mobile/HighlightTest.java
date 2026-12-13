@@ -49,6 +49,13 @@ public class HighlightTest {
         assertTrue(scores[10] > scores[3]);
     }
 
+    @Test public void strongOnlyLeavesOutFillerClips() {
+        double[] loud = flat(60, 0.02), jump = flat(60, 0.01);
+        loud[10] = 0.6;
+        List<Highlight.Pick> picks = Highlight.chooseMany(signal(loud, jump), 60000, 10000, 3, false);
+        assertEquals(1, picks.size());
+    }
+
     @Test public void manyPicksDoNotOverlap() {
         double[] loud = flat(60, 0.02), jump = flat(60, 0.01);
         loud[10] = 0.6; loud[40] = 0.6;

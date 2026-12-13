@@ -99,7 +99,45 @@
     </div>
   </div>
 
+  <h2 id="reviews">Fixed from the Play Store reviews</h2>
+  <p class="lead">The reviews of the app this imitates complain about the same handful of things. These are the answers in this build.</p>
+  <div class="grid">
+    <div class="card">
+      <div class="chip">CC</div>
+      <h3>Captions that follow the voice</h3>
+      <p>Captions are word-timed by on-device recognition for each clip, and a Caption timing control nudges them 0.2 or 0.4 seconds earlier or later when a voice still drifts. Caption and hook text are larger than the first version.</p>
+    </div>
+    <div class="card">
+      <div class="chip">⏱</div>
+      <h3>Every part of the video, not just the start</h3>
+      <p>The analysis reads the whole audio track, and the picks are spread across the video, so a two-hour file can give a moment at minute 80 as easily as at minute 2.</p>
+    </div>
+    <div class="card">
+      <div class="chip">▦</div>
+      <h3>No more tiny video in 9:16</h3>
+      <p>Choose a blurred fit or Fill the frame, which crops to cover the whole 9:16 frame instead of sitting small in the middle, at 1080p or 720p.</p>
+    </div>
+    <div class="card">
+      <div class="chip">★</div>
+      <h3>Fewer, better clips</h3>
+      <p>Only strong moments stops the app padding the batch with evenly spaced segments: when the audio has one real peak, you get one clip, not three random ones.</p>
+    </div>
+    <div class="card">
+      <div class="chip">◉</div>
+      <h3>Twitch and YouTube live</h3>
+      <p>A Twitch channel or a YouTube live link is recorded, and a clip is cut when the stream's own chat spikes rather than from a fixed guess.</p>
+    </div>
+    <div class="card">
+      <div class="chip">अ</div>
+      <h3>Hinglish and downloads that resume</h3>
+      <p>Hindi speech can be written in Latin letters, and a speech model download that stops part way resumes where it left off instead of starting over.</p>
+    </div>
+  </div>
+
   <h2>Questions</h2>
+  <details><summary>The captions run slow, or do not match the voice.</summary><p>Captions come from on-device speech recognition of the clip's own audio. Check that the chosen speech model matches the spoken language, then use Caption timing on the home screen to move them 0.2 or 0.4 seconds earlier.</p></details>
+  <details><summary>Why are my clips random?</summary><p>Highlights are a heuristic, not understanding: loudness and transients rising above the previous ten seconds. If a video has little variation, turn on Only strong moments so a weak batch is left out instead of being padded.</p></details>
+  <details><summary>Why does the video look small in the 9:16 clip?</summary><p>A 16:9 video fitted into 9:16 keeps its shape and leaves blurred space above and below. Turn on Fill the frame to crop it to cover the frame instead.</p></details>
   <details><summary>Does my video leave the phone?</summary><p>No. Recognition, highlight detection and rendering run on the device. A video is only fetched when you paste a link, and a live stream is only recorded when you start monitoring.</p></details>
   <details><summary>Why does it need a speech model download?</summary><p>Captions use an offline speech model, downloaded once per language in the app, because the recognition itself runs on the phone.</p></details>
   <details><summary>Why is the Android build a debug APK?</summary><p>It is built by GitHub Actions from this project's source and attached to the debug-apk release, so it installs after allowing installs from that source. It is not on Google Play.</p></details>

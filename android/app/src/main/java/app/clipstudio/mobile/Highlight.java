@@ -67,8 +67,11 @@ final class Highlight {
         return new Pick(start, String.format(Locale.US, "Moment detected • audio and reaction peak (score %.1f)", best));
     }
 
-    /** Picks the strongest separate moments, then fills any shortfall with evenly spaced segments. */
+    /** Picks the strongest separate moments; with fill, pads any shortfall with evenly spaced segments. */
     static List<Pick> chooseMany(Signal signal, long duration, long clipLength, int count) {
+        return chooseMany(signal, duration, clipLength, count, true);
+    }
+    static List<Pick> chooseMany(Signal signal, long duration, long clipLength, int count, boolean fill) {
         double[] working = scores(signal);
         List<Pick> picks = new ArrayList<>();
         for (int i = 0; i < count; i++) {
@@ -81,7 +84,7 @@ final class Highlight {
             long from = start / 1000, to = from + clipLength / 1000;
             for (long second = from; second <= to && second < working.length; second++) working[(int) second] = 0;
         }
-        for (long position = 0; picks.size() < count && position + clipLength <= duration; position += clipLength) {
+        for (long position = 0; fill && picks.size() < count && position + clipLength <= duration; position += clipLength) {
             boolean free = true;
             for (Pick pick : picks) if (Math.abs(pick.startMs() - position) < clipLength) free = false;
             if (free) picks.add(new Pick(position, "Evenly spaced segment"));

@@ -24,18 +24,25 @@ final class SpeechModels {
     static void install(Context context, Spec model, IntConsumer progress) throws IOException {
         File target = path(context, model), parent = target.getParentFile();
         if (!parent.isDirectory() && !parent.mkdirs()) throw new IOException("Couldn't create model storage.");
-        File archive = File.createTempFile("speech-", ".zip", parent);
+        File archive = new File(parent, model.id + ".zip");
         File staging = new File(parent, model.id + ".partial");
         clear(staging);
+        boolean packed = false;
         try {
+            long have = archive.isFile() ? archive.length() : 0;
             HttpsURLConnection connection = (HttpsURLConnection) new URL("https://alphacephei.com/vosk/models/" + model.id + ".zip").openConnection();
             connection.setConnectTimeout(15000);
             connection.setReadTimeout(30000);
-            long total = 0;
-            try (var in = connection.getInputStream(); var out = new FileOutputStream(archive)) {
+            if (have > 0) connection.setRequestProperty("Range", "bytes=" + have + "-");
+            connection.connect();
+            int code = connection.getResponseCode();
+            if (code >= 400) throw new IOException("The model server answered HTTP " + code + ".");
+            boolean resume = code == 206 && have > 0;
+            if (!resume) { archive.delete(); have = 0; }
+            long size = connection.getContentLengthLong() + have, total = have;
+            try (var in = connection.getInputStream(); var out = new FileOutputStream(archive, resume)) {
                 byte[] buf = new byte[32768];
                 int n;
-                long size = connection.getContentLengthLong();
                 while ((n = in.read(buf)) != -1) {
                     total += n;
                     if (total > 90_000_000) throw new IOException("Model download is larger than expected.");
@@ -43,6 +50,7 @@ final class SpeechModels {
                     if (size > 0) progress.accept((int)Math.min(95, total * 95 / size));
                 }
             } finally { connection.disconnect(); }
+            if (have > 0 && total <= have) throw new IOException("The download stopped early; run it again to continue.");
             try (ZipInputStream zip = new ZipInputStream(new java.io.FileInputStream(archive))) {
                 long extracted = 0;
                 byte[] buf = new byte[32768];
@@ -66,8 +74,12 @@ final class SpeechModels {
             if (!new File(staging, "am/final.mdl").isFile()) throw new IOException("The download did not contain a speech model.");
             clear(target);
             if (!staging.renameTo(target)) throw new IOException("Couldn't install the model.");
+            packed = true;
             progress.accept(100);
-        } finally { archive.delete(); clear(staging); }
+        } finally {
+            if (packed) archive.delete();
+            clear(staging);
+        }
     }
 
     static void clear(File file) {
